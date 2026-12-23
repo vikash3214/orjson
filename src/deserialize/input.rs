@@ -3,7 +3,7 @@
 
 use crate::deserialize::DeserializeError;
 #[cfg(all(CPython, not(Py_GIL_DISABLED)))]
-use crate::ffi::{PyByteArrayRef, PyMemoryViewRef};
+use crate::ffi::{PyByteArrayRef, PyMemoryViewRef, PyMemoryViewRefError};
 use crate::ffi::{PyBytesRef, PyStrRef};
 use std::borrow::Cow;
 
@@ -34,10 +34,17 @@ impl Utf8Buffer {
             Ok(ob.as_str())
         } else if let Ok(ob) = PyByteArrayRef::from_ptr(ptr) {
             Ok(ob.as_str())
-        } else if let Ok(ob) = PyMemoryViewRef::from_ptr(ptr) {
-            Ok(ob.as_str())
         } else {
-            Err(DeserializeError::invalid(Cow::Borrowed(INPUT_TYPE_MESSAGE)))
+            match PyMemoryViewRef::from_ptr(ptr) {
+                Ok(ob) => Ok(ob.as_str()),
+                Err(PyMemoryViewRefError::Released) => {
+                    cold_path!();
+                    Err(DeserializeError::invalid(Cow::Borrowed(
+                        "memoryview is released",
+                    )))
+                }
+                Err(_) => Err(DeserializeError::invalid(Cow::Borrowed(INPUT_TYPE_MESSAGE))),
+            }
         }
     }
 
@@ -73,7 +80,7 @@ impl Utf8Buffer {
                 cold_path!();
                 Err(DeserializeError::invalid(Cow::Borrowed(INVALID_STR)))
             }
-            Err(_) => Err(DeserializeError::invalid(Cow::Borrowed(INPUT_TYPE_MESSAGE))),
+            Err(err) => Err(err),
         }
     }
 

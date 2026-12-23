@@ -24,6 +24,16 @@ impl CachedKey {
         }
         self.ptr
     }
+    /// Returns true only if the cached string is exactly `key`.
+    /// The cache is keyed by a 64-bit hash, so a hash collision alone is not
+    /// proof that the key is the same; the bytes must be compared.
+    #[inline(always)]
+    pub fn matches(&self, key: &str) -> bool {
+        match self.ptr.as_str() {
+            Some(cached) => cached == key,
+            None => false,
+        }
+    }
 }
 
 impl Drop for CachedKey {

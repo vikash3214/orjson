@@ -25,7 +25,14 @@ pub(crate) fn get_unicode_key(key_str: &str) -> PyStrRef {
                         ))
                     },
                 );
-            entry.get()
+            if entry.matches(key_str) {
+                entry.get()
+            } else {
+                // 64-bit hash collision with a different key: never reuse the
+                // cached entry for it, return an uncached key instead.
+                cold_path!();
+                PyStrRef::from_str_with_hash(key_str)
+            }
         }
     }
 }

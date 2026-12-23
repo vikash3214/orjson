@@ -7,6 +7,7 @@ pub(crate) enum PyMemoryViewRefError {
     NotType,
     NotCContiguous,
     NotSupported,
+    Released,
 }
 
 #[derive(Clone)]
@@ -36,6 +37,17 @@ impl PyMemoryViewRef {
                 if crate::ffi::PyBuffer_IsContiguous(membuf, b'C' as core::ffi::c_char) == 0 {
                     return Err(PyMemoryViewRefError::NotCContiguous);
                 }
+                // A released memoryview keeps its old Py_buffer, which can point at
+                // memory the exporter has already freed. CPython does not export a
+                // buffer from a released view, so ask for one to detect that case.
+                let mut view = core::mem::MaybeUninit::<pyo3_ffi::Py_buffer>::uninit();
+                if pyo3_ffi::PyObject_GetBuffer(ptr, view.as_mut_ptr(), pyo3_ffi::PyBUF_SIMPLE)
+                    != 0
+                {
+                    pyo3_ffi::PyErr_Clear();
+                    return Err(PyMemoryViewRefError::Released);
+                }
+                pyo3_ffi::PyBuffer_Release(view.as_mut_ptr());
                 Ok(Self {
                     ptr: core::ptr::NonNull::new_unchecked(ptr),
                 })

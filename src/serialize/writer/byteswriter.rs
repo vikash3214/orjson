@@ -292,37 +292,37 @@ pub(crate) struct CompactFormatter;
 impl WriteFormatter for CompactFormatter {
     #[inline]
     fn array_open(writer: &mut BytesWriter) {
-        debug_assert!(writer.remaining_mut() > 8);
+        writer.reserve_minimum();
         writer.put_u8(b'[');
     }
 
     #[inline]
     fn array_close(writer: &mut BytesWriter) {
-        debug_assert!(writer.remaining_mut() > 8);
+        writer.reserve_minimum();
         writer.put_u8(b']');
     }
 
     #[inline]
     fn map_open(writer: &mut BytesWriter) {
-        debug_assert!(writer.remaining_mut() > 8);
+        writer.reserve_minimum();
         writer.put_u8(b'{');
     }
 
     #[inline]
     fn map_key_value_separator(writer: &mut BytesWriter) {
-        debug_assert!(writer.remaining_mut() > 8);
+        writer.reserve_minimum();
         writer.put_u8(b':');
     }
 
     #[inline]
     fn map_close(writer: &mut BytesWriter) {
-        debug_assert!(writer.remaining_mut() > 8);
+        writer.reserve_minimum();
         writer.put_u8(b'}');
     }
 
     #[inline]
     fn item_separator(writer: &mut BytesWriter) {
-        debug_assert!(writer.remaining_mut() > 8);
+        writer.reserve_minimum();
         writer.put_u8(b',');
     }
 }
@@ -333,7 +333,7 @@ pub(crate) struct IndentFormatter;
 impl WriteFormatter for IndentFormatter {
     #[inline]
     fn array_open(writer: &mut BytesWriter) {
-        debug_assert!(writer.remaining_mut() > 8);
+        writer.reserve_minimum();
         writer.indent();
         writer.reserve(OVERALLOCATION + writer.indent);
         writer.put_u8(b'[');
@@ -343,7 +343,7 @@ impl WriteFormatter for IndentFormatter {
 
     #[inline]
     fn array_close(writer: &mut BytesWriter) {
-        debug_assert!(writer.remaining_mut() > 8);
+        writer.reserve_minimum();
         writer.dedent();
         writer.reserve(OVERALLOCATION + writer.indent);
         writer.put_u8(b'\n');
@@ -353,7 +353,7 @@ impl WriteFormatter for IndentFormatter {
 
     #[inline]
     fn map_open(writer: &mut BytesWriter) {
-        debug_assert!(writer.remaining_mut() > 8);
+        writer.reserve_minimum();
         writer.indent();
         writer.reserve(OVERALLOCATION + writer.indent);
         writer.put_u8(b'{');
@@ -363,13 +363,13 @@ impl WriteFormatter for IndentFormatter {
 
     #[inline]
     fn map_key_value_separator(writer: &mut BytesWriter) {
-        debug_assert!(writer.remaining_mut() > 8);
+        writer.reserve_minimum();
         writer.put_slice(b": ");
     }
 
     #[inline]
     fn map_close(writer: &mut BytesWriter) {
-        debug_assert!(writer.remaining_mut() > 8);
+        writer.reserve_minimum();
         writer.dedent();
         writer.reserve(OVERALLOCATION + writer.indent);
         writer.put_u8(b'\n');
@@ -379,7 +379,7 @@ impl WriteFormatter for IndentFormatter {
 
     #[inline]
     fn item_separator(writer: &mut BytesWriter) {
-        debug_assert!(writer.remaining_mut() > 8);
+        writer.reserve_minimum();
         writer.reserve(OVERALLOCATION + writer.indent);
         writer.put_slice(b",\n");
         writer.put_indent();
